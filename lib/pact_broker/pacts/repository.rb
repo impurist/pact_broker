@@ -1,21 +1,5 @@
 require "ostruct"
-require "pact_broker/logging"
-require "pact_broker/pacts/generate_sha"
-require "pact_broker/pacts/pact_publication"
-require "pact_broker/pacts/pact_version"
 require "pact/shared/json_differ"
-require "pact_broker/domain"
-require "pact_broker/pacts/parse"
-require "pact_broker/pacts/latest_pact_publication_id_for_consumer_version"
-require "pact_broker/pacts/verifiable_pact"
-require "pact_broker/pacts/selected_pact"
-require "pact_broker/pacts/selector"
-require "pact_broker/pacts/selectors"
-require "pact_broker/feature_toggle"
-require "pact_broker/pacts/pacts_for_verification_repository"
-require "pact_broker/pacts/content"
-require "pact_broker/pacts/interactions/types"
-require "pact_broker/policies"
 
 module PactBroker
   module Pacts
@@ -25,7 +9,7 @@ module PactBroker
       include PactBroker::Repositories
 
       def scope_for(scope)
-        PactBroker.policy_scope!(scope)
+        PactBroker::Policies.policy_scope!(scope)
       end
 
       # For the times when it doesn't make sense to use the scoped class, this is a way to
@@ -395,16 +379,14 @@ module PactBroker
       end
 
       def create_pact_version consumer_id, provider_id, sha, json_content
-        content = Content.from_json(json_content)
         PactBroker::Pacts::PactVersion.new(
           consumer_id: consumer_id,
           provider_id: provider_id,
           sha: sha,
           content: json_content,
           created_at: Sequel.datetime_class.now,
-          interactions_count: content.interactions&.count || 0,
-          messages_count: content.messages&.count || 0,
-          has_messages: Interactions::Types.for(content).has_messages?
+          interactions_count: Content.from_json(json_content).interactions&.count || 0,
+          messages_count: Content.from_json(json_content).messages&.count || 0
         ).upsert
       end
 
